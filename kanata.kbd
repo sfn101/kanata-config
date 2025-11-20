@@ -1,0 +1,75 @@
+;; Kanata Configuration for a Simplified Caps Lock Key
+;;
+;; This configuration implements the following logic for the Caps Lock key.
+;;
+;; - Single Tap: Sends 'Escape'.
+;; - Hold: Activates caps-word mode (capitalizes until space or punctuation).
+
+;; ===================================================================
+;; Global Configuration (defcfg)
+;; ===================================================================
+;; This ensures the rest of your keyboard functions normally by processing
+;; any keys we haven't specifically defined in defsrc.
+(defcfg
+  process-unmapped-keys yes
+)
+
+(defvar
+  ;; You can adjust these timings as needed.
+  tap-time 200
+  hold-time 300
+)
+
+;; ===================================================================
+;; Source Keys (defsrc)
+;; ===================================================================
+;; We only need to tell Kanata to intercept the 'caps' key for this configuration.
+(defsrc
+  caps a s d f   j k l scln
+)
+
+;; ===================================================================
+;; Aliases (defalias)
+;; ===================================================================
+;; Aliases are reusable shortcuts for complex actions.
+
+(defalias
+  ;; @caps-main: This is the main alias for the caps key.
+  ;; It combines tap and hold functionality.
+  ;; `(tap-hold tap-time hold-time tap-action hold-action)`
+  ;; - If tapped, sends 'esc'.
+  ;; - If held, activates caps-word mode.
+  caps-main (tap-hold $tap-time $hold-time esc (caps-word 5000))
+  
+  ;; home row mods go here.
+  a-mod (tap-hold $tap-time $hold-time a lmet)
+  s-mod (tap-hold $tap-time $hold-time s lalt)
+  d-mod (tap-hold $tap-time $hold-time d lsft)
+  f-mod (tap-hold $tap-time $hold-time f lctl)
+  j-mod (tap-hold $tap-time $hold-time j rctl)
+  k-mod (tap-hold $tap-time $hold-time k rsft)
+  l-mod (tap-hold $tap-time $hold-time l ralt)
+  scln-mod (tap-hold $tap-time $hold-time scln rmet)
+
+)
+
+;; ===================================================================
+;; Layer Definitions
+;; ===================================================================
+;; We use 'deflayermap' for simplicity.
+
+;; --- Layer 1: base (Normal Mode) ---
+;; This is the default layer active on startup.
+(deflayermap base
+  caps @caps-main
+  a @a-mod
+  s @s-mod
+  d @d-mod
+  f @f-mod
+  j @j-mod
+  k @k-mod
+  l @l-mod
+  scln @scln-mod
+)
+
+
