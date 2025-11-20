@@ -1,47 +1,73 @@
-;; Kanata Configuration for a Simplified Caps Lock Key
+;; Kanata Configuration File
 ;;
-;; This configuration implements the following logic for the Caps Lock key.
+;; This config provides:
+;; - Simplified Caps Lock: tap for Esc, hold for caps-word.
+;; - Home row mods on a s d f j k l ; for modifiers.
+;; - Gaming layer: toggle with f12 hold (500ms), all keys default.
+;; - Numpad layer: hold space (400ms), numbers on right hand, arrows on hjkl with ctrl+shift.
 ;;
-;; - Single Tap: Sends 'Escape'.
-;; - Hold: Activates caps-word mode (capitalizes until space or punctuation).
+;; To modify:
+;; - Adjust timings in defvar.
+;; - Add keys to defsrc and map in layers.
+;; - Change mappings in deflayermap.
+;; - Test with kanata --check.
 
 ;; ===================================================================
 ;; Global Configuration (defcfg)
 ;; ===================================================================
-;; This ensures the rest of your keyboard functions normally by processing
-;; any keys we haven't specifically defined in defsrc.
+;; process-unmapped-keys yes: Keys not in defsrc work as default.
+;; Change to no if you want to disable unmapped keys globally.
+;; 
 (defcfg
   process-unmapped-keys yes
+  concurrent-tap-hold yes
+  danger-enable-cmd yes
 )
 
+;; ===================================================================
+;; Variables (defvar)
+;; ===================================================================
+;; Timings for tap-hold actions.
+;; tap-time: ms to wait for hold decision.
+;; hold-time: ms for hold activation.
+;; Adjust for responsiveness.
 (defvar
-  ;; You can adjust these timings as needed.
   tap-time 200
-  hold-time 300
+  hold-time 400
 )
 
 ;; ===================================================================
 ;; Source Keys (defsrc)
 ;; ===================================================================
-;; We only need to tell Kanata to intercept the 'caps' key for this configuration.
+;; List of keys Kanata intercepts.
+;; - caps: for Esc/caps-word.
+;; - a s d f j k l scln: home row mods.
+;; - spc: for numpad layer.
+;; - i o p lbrc 8 9 0 rbrc apos comm DOT slsh mins eql bslash: for numpad mappings.
+;; - h: for arrow.
+;; - f12: for gaming toggle.
+;; Add more keys here to intercept them.
 (defsrc
-  caps a s d f   j k l scln
+  grv 1 2 3 4 5 6 7 8 9 0 - = bspc
+  tab q w e r t y u i o p [ ] \
+  caps a s d f g h j k l scln ' ret
+  lsft z x c v b n m , . / rsft
+  lctl lmet lalt spc ralt rmet rctl
+  f12
 )
 
 ;; ===================================================================
 ;; Aliases (defalias)
 ;; ===================================================================
-;; Aliases are reusable shortcuts for complex actions.
+;; Reusable actions.
 
 (defalias
-  ;; @caps-main: This is the main alias for the caps key.
-  ;; It combines tap and hold functionality.
-  ;; `(tap-hold tap-time hold-time tap-action hold-action)`
-  ;; - If tapped, sends 'esc'.
-  ;; - If held, activates caps-word mode.
-  caps-main (tap-hold $tap-time $hold-time esc (caps-word 5000))
+  ;; Caps key: tap Esc, hold caps-word (capitalize until space/punct).
+  caps-main (tap-hold $tap-time $hold-time esc (caps-word 2000))
   
-  ;; home row mods go here.
+  ;; Home row modifiers: tap for key, hold for mod.
+  ;; Left hand: a=super, s=alt, d=shift, f=ctrl.
+  ;; Right hand: j=ctrl, k=shift, l=alt, ;=super.
   a-mod (tap-hold $tap-time $hold-time a lmet)
   s-mod (tap-hold $tap-time $hold-time s lalt)
   d-mod (tap-hold $tap-time $hold-time d lsft)
@@ -51,25 +77,90 @@
   l-mod (tap-hold $tap-time $hold-time l ralt)
   scln-mod (tap-hold $tap-time $hold-time scln rmet)
 
+  ;; Space: tap space, hold 400ms for numpad layer.
+  space-main (tap-hold 400 400 spc (layer-while-held numpad))
+  
+  ;; Gaming switch: hold f12 for 500ms to switch to gaming layer with notification.
+  gaming-switch (tap-hold 500 500 f12 (multi 
+    (layer-switch gaming) 
+    (cmd wscript E:\tool\kanata\notify-gaming-on.vbs)
+  ))
+  
+  ;; Base switch: switch back to base layer with notification.
+  base-switch (multi 
+    (layer-switch base) 
+    (cmd wscript E:\tool\kanata\notify-gaming-off.vbs)
+  )
+  
+  ;; Arrow layer toggle (used in numpad).
+  arrow-toggle (layer-toggle arrows)
 )
 
 ;; ===================================================================
-;; Layer Definitions
+;; Layer Definitions (deflayermap)
 ;; ===================================================================
-;; We use 'deflayermap' for simplicity.
+;; Each layer maps keys to actions.
+;; _ = transparent (default behavior).
+;; (nop) = do nothing.
 
-;; --- Layer 1: base (Normal Mode) ---
-;; This is the default layer active on startup.
+;; --- Layer 1: base (Default Layer) ---
+;; Normal typing layer.
+;; Caps: Esc/caps-word.
+;; Home row: mods.
+;; Space: space/numpad.
+;; f12: toggle gaming.
 (deflayermap base
-  caps @caps-main
-  a @a-mod
-  s @s-mod
-  d @d-mod
-  f @f-mod
-  j @j-mod
-  k @k-mod
-  l @l-mod
-  scln @scln-mod
+  grv _ 1 _ 2 _ 3 _ 4 _ 5 _ 6 _ 7 _ 8 _ 9 _ 0 _ - _ = _ bspc _
+  tab _ q _ w _ e _ r _ t _ y _ u _ i _ o _ p _ [ _ ] _ \ _
+  caps @caps-main a @a-mod s @s-mod d @d-mod f @f-mod g _ h _ j @j-mod k @k-mod l @l-mod scln @scln-mod ' _ ret _
+  lsft _ z _ x _ c _ v _ b _ n _ m _ , _ . _ / _ rsft _
+  lctl _ lmet _ lalt _ spc @space-main ralt _ rmet _ rctl _
+  f12 @gaming-switch
 )
 
+;; --- Layer 2: gaming ---
+;; All keys behave normally like a regular keyboard.
+;; Caps Lock works as normal Caps Lock (not Esc/caps-word).
+;; No home row mods, no special space behavior.
+;; Hold f12 for 500ms to switch back to base layer.
+(deflayermap gaming
+  grv  _  1   _  2   _  3   _  4   _  5   _  6   _  7   _  8   _  9   _  0   _  -   _  =   _  bspc _
+  tab  _  q   _  w   _  e   _  r   _  t   _  y   _  u   _  i   _  o   _  p   _  [   _  ]   _  \   _
+  caps caps  a   a  s   s  d   d  f   f  g   _  h   _  j   j  k   k  l   l  scln scln  '   _  ret  _
+  lsft _  z   _  x   _  c   _  v   _  b   _  n   _  m   _  ,   _  .   _  /   _  rsft _
+  lctl _  lmet _  lalt _  spc spc  ralt _  rmet _  rctl _
+  f12 (tap-hold 500 500 f12 @base-switch)
+)
+
+;; --- Layer 3: numpad ---
+;; Hold space 400ms to activate.
+;; Numbers: k=1, l=2, ;=3, i=4, o=5, p=6, [=7, 8-0=8-0.
+;; Tap r to toggle arrows layer (h j k l become arrows).
+;; Pages: ]=pgup, '=pgdn.
+;; Symbols: , . / - = as is, \ = space.
+;; Left mods work.
+;; Releasing space exits both numpad and arrows.
+;; All other keys disabled with XX.
+(deflayermap numpad
+  grv  _  1   _  2   _  3   _  4   _  5   _  6   _  7   _  8   8   9   9   0   0   -   -   =   =   bspc _
+  tab  _  q   XX  w   XX  e   XX  r   @arrow-toggle  t   XX  y   XX  u   XX  i   4   o   5   p   6   [   7   ]   pgup  \   spc
+  caps @caps-main  a   @a-mod  s   @s-mod  d   @d-mod  f   @f-mod  g   XX  h   XX  j   XX  k   1   l   2   scln 3   '   pgdn  ret  _
+  lsft _   z   XX  x   XX  c   XX  v   XX  b   XX  n   XX  m   XX  ,   ,   .   .   /   /   rsft _
+  lctl _  lmet _  lalt _  spc _  ralt _  rmet _  rctl _
+  f12  XX
+)
+
+;; --- Layer 4: arrows ---
+;; Toggled by tapping r in numpad.
+;; Overrides h j k l to arrows.
+;; Releasing space exits both arrows and numpad layers.
+;; All other keys disabled with XX.
+(deflayermap arrows
+  grv  XX  1   XX  2   XX  3   XX  4   XX  5   XX  6   XX  7   XX  8   XX  9   XX  0   XX  -   XX  =   XX  bspc XX
+  tab  _  q   XX  w   XX  e   XX  r   XX  t   XX  y   XX  u   XX  i   XX  o   XX  p   XX  [   XX  ]   pgup  \   spc
+  caps @caps-main  a   XX  s   XX  d   XX  f   XX  g   XX  h   left  j   down  k   up  l   right  scln XX  '   pgdn  ret  _
+  lsft _  z   XX  x   XX  c   XX  v   XX  b   XX  n   XX  m   XX  ,   XX  .   XX  /   XX  rsft _
+  lctl _  lmet _  lalt _  spc _  ralt _  rmet _  rctl _
+  f12  XX
+)
 
